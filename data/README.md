@@ -1,0 +1,1 @@
+`games.json.gz` holds 5,028 professional games (2025-01-13 to 2026-11-14) from [Leaguepedia](https://lol.fandom.com), licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The files in `web/data` are derived from it and carry the same license. The code is MIT.

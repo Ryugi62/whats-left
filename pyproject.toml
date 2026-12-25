@@ -1,0 +1,16 @@
+[project]
+name = "whatsleft"
+version = "0.1.0"
+description = "Fearless draft forecast that recomputes what is left after every game"
+requires-python = ">=3.11"
+license = "MIT"
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools.packages.find]
+where = ["src"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
