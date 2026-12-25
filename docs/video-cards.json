@@ -10,7 +10,8 @@
   ["type", "Type champions as they are played: a few letters and Enter. Shorthand like j4 works. The forecast changes on every name."],
   ["past", "Past series: what the page would have said before every game of one team's 2026 series, right or wrong."],
   ["past5", "This 3-2 series from May 23: 4, 4, 2, 3 of 5 in our top 3, then 0 of 5 in game 5. Misses look the same as hits."],
-  ["right", "How often right: when we say 30%, does it happen 30% of the time? Mostly up to 30%. Above that we are too sure."]
+  ["right", "How often right: four ways of guessing, scored on 23,305 real picks in 2026. Settings were chosen on 2025 games only."],
+  ["cal", "When we say 30%, does it happen 30% of the time? Mostly, up to 30%. Above that we are too sure, and the page says so."]
  ],
  "after": [
   {"secs": 11, "title": "Real pick in our top 3 for its role", "lines": [

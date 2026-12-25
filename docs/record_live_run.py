@@ -39,7 +39,8 @@ def record(out):
         page.click('[data-past="LCS/2026 Season/Spring Playoffs_Round 1_1"]') if page.locator('[data-past="LCS/2026 Season/Spring Playoffs_Round 1_1"]').count() else None
         page.wait_for_timeout(4500); g5 = page.locator("text=Game 5").last; g5.scroll_into_view_if_needed(); page.wait_for_timeout(800)
         mark("past5"); page.wait_for_timeout(7000)
-        mark("right"); glide(0, 400); page.click('a[href="#right"]'); page.wait_for_timeout(5000); glide(560, 1500); page.wait_for_timeout(5000)
+        mark("right"); glide(0, 400); page.click('a[href="#right"]'); page.wait_for_timeout(6000)
+        mark("cal"); glide(560, 1500); page.wait_for_timeout(6000)
         end = time.time(); cdp.send("Page.stopScreencast")
         (out / "meta.json").write_text(json.dumps({"frames": frames, "end": end, "marks": marks}))
         b.close()
