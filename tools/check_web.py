@@ -54,6 +54,7 @@ def main(base, shots=None):
         flow(browser, base, bad)
         review(browser, base, bad)
         waiting(browser, base, bad)
+        keyboard(browser, base, bad)
         browser.close()
     print(f"{len(STATES) * len(SIZES) * 2} views checked,", "all clean" if not bad else f"{len(bad)} with problems")
     return 1 if bad else 0
@@ -165,6 +166,32 @@ def review(browser, base, bad):
     if problems:
         bad.append(("review", 1280, "dark", problems))
         print("review", *problems, sep=" | ")
+
+
+def keyboard(browser, base, bad):
+    """A phone keyboard leaves 423 px in sight (SPEC A9): the names under the field must fit in it.
+    The keyboard is faked by shrinking visualViewport; the real one was checked in Android Chrome."""
+    for state in ("empty", "example"):
+        problems = []
+        tab = browser.new_page(viewport={"width": 412, "height": 785}, has_touch=True)
+        tab.on("pageerror", lambda e: problems.append(f"script: {e}"))
+        tab.add_init_script("Object.defineProperty(VisualViewport.prototype, 'height', { get: () => 423 })")
+        tab.goto(base, wait_until="networkidle")
+        if state == "empty":
+            tab.click("[data-clear]")
+        tab.wait_for_timeout(600)
+        tab.evaluate("scrollTo(0, 0)")  # where the browser leaves the page when it scrolls over ours
+        tab.focus("#type")
+        tab.keyboard.type("a")
+        tab.wait_for_timeout(600)
+        top, end, names = tab.evaluate("""() => [document.querySelector('#type').getBoundingClientRect().top,
+          document.querySelector('#list').getBoundingClientRect().bottom, document.querySelectorAll('#list li').length]""")
+        if top < 0 or end > 423 or names != 6:
+            problems.append(f"{names} names end at {end:.0f}, field at {top:.0f}, keyboard starts at 423")
+        tab.close()
+        if problems:
+            bad.append(("keyboard", 412, state, problems))
+            print("keyboard", state, *problems, sep=" | ")
 
 
 def waiting(browser, base, bad):

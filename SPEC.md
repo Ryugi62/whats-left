@@ -34,3 +34,4 @@ In a fearless series every champion played is gone for both teams. After each ga
 - A6. Domain code imports nothing from application or adapters and does no file access.
 - A7. Given the exported table, when the browser forecasts, then it matches Python.
 - A8. Given a slow network, when the tables have not arrived, then the page frame, the saved theme and a line saying what is loading show at once, the line changes after 8 seconds, and the theme button works.
+- A9. Given a phone with its keyboard up, when two letters are typed, then the whole list of names shows above the keyboard, on an empty board and on the example.

@@ -41,6 +41,7 @@ select.field { appearance: none; padding-right: 36px; background: var(--bg) url(
 .side { display: grid; gap: 14px; align-content: start; }
 .hint { font-size: 13px; color: var(--soft); margin-top: 6px; }
 .entry { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 0 16px; align-items: center; }
+#type { scroll-margin-top: 8px; }
 .entry .label { grid-column: 1/-1; }
 .entry input::placeholder { color: var(--soft); font-weight: 450; opacity: 1; }
 .entry [aria-invalid="true"] { border: 2px solid var(--ink); }

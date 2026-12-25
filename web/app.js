@@ -224,12 +224,24 @@ function many(text) {
 }
 // A text field drops line breaks on paste, so read the clipboard ourselves.
 document.addEventListener("paste", (e) => { if (e.target.id !== "type") return; const t = e.clipboardData?.getData("text") ?? ""; if (!/[,;\t\r\n]/.test(t.trim())) return; e.preventDefault(); many(t); });
-// On a phone the keyboard covers the lower half: lift the field so the list under it shows.
-document.addEventListener("focusin", (e) => { if (e.target.id === "type" && matchMedia("(max-width: 700px)").matches) setTimeout(() => e.target.scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" }), 250); });
+// A phone keyboard covers the lower half, and the browser only keeps the field itself in sight.
+// So measure what is really visible, once the keyboard has settled and whenever the list opens, and lift the field if the list would not fit.
+const LIST_ROOM = 260; // a list not open yet: six names, the most it shows
+const seen = window.visualViewport;
+function lift() {
+  const i = $("#type"), l = $("#list");
+  if (!seen || !i || document.activeElement !== i || seen.scale > 1.01 || innerHeight - seen.height < 120) return; // no keyboard up
+  const end = l.hidden ? i.getBoundingClientRect().bottom + LIST_ROOM : l.getBoundingClientRect().bottom;
+  if (end > seen.offsetTop + seen.height) i.scrollIntoView({ block: "start", behavior: "instant" });
+}
+let settling;
+const settle = () => { clearTimeout(settling); settling = setTimeout(lift, 150); };
+seen?.addEventListener("resize", settle);
+document.addEventListener("focusin", (e) => { if (e.target.id === "type") settle(); });
 document.addEventListener("input", (e) => {
   if (e.target.id !== "type") return;
   if (/[,;\t]/.test(e.target.value)) return many(e.target.value);
-  pickAt = 0; suggest();
+  pickAt = 0; suggest(); lift(); settle();
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "/" && !/INPUT|SELECT/.test(e.target.tagName) && $("#type")) { e.preventDefault(); return $("#type").focus(); }
