@@ -25,12 +25,24 @@ The league's recent picks beat the opponent's own sheet by 6.4 points (95% inter
 ## Is the data right?
 We compared our record with the official GRID tables supplied for the hackathon. All 1,682 official games we could check had the same ten picks and the same winner, and 1,681 had the same game number. GRID data is not stored here.
 
+Bans change the track record too. Once this game's bans are known, a stated 20% to 30% came true 27.1% of the time over 17,711 calls, so the page swaps in those figures the moment you try a ban.
+
+## The page
+Open `web/index.html` over HTTP (`python -m http.server 8731 --directory web`). It is plain HTML, CSS and one ES module; no build step and nothing to install. `web/forecast.js` holds the same rule as `src/whatsleft/domain/forecast.py`, and `tests/test_browser_parity.py` keeps the two equal to 1e-9. Add `?state=empty|ban|twice|game5|few|broken|partial` and `&theme=light` to open a state straight away.
+
+Names load from `web/data/names.json` on their own, so a champion you typed stays on screen even when the forecast tables fail; that is what the broken state shows, and Try again refetches.
+
 ## Run it
 ```sh
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest
 .venv/bin/python -m whatsleft.adapters.evaluate   # about 30 seconds, writes reports/scores.json
 .venv/bin/python -m whatsleft.adapters.export     # writes web/data
+python -m http.server 8731 --directory web &      # then walk the page in a browser:
+python tools/check_web.py http://localhost:8731/  # 60 views, every state at 320, 390 and 1280, both themes
+python tools/pycharm_inspect.py                   # PyCharm's inspections, no window
 ```
+
+Typeface: [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type, SIL Open Font License 1.1 (`web/Archivo-OFL.txt`). Code is MIT; match data is Leaguepedia's, CC BY-SA 3.0.
 
 What's Left isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

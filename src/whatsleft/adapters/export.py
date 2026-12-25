@@ -55,7 +55,11 @@ def main():
     scores = json.loads((ROOT / "reports" / "scores.json").read_text())
     tables, replays, through = build(load(ROOT / "data" / "games.json.gz"), Params(**scores["params"]))
     out = ROOT / "web" / "data"
-    for name, value in {"tables": {**tables, "through": through}, "replays": replays, "scores": scores}.items():
+    # Small and separate, so the page still shows the names you typed when the forecast tables fail to load.
+    names = {"teams": sorted(tables["teams"]),
+             "champions": sorted({name for table in tables["league"]["picks"] for name in table})}
+    for name, value in {"tables": {**tables, "through": through}, "replays": replays, "scores": scores,
+                        "names": names}.items():
         (out / f"{name}.json").write_text(json.dumps(value, separators=(",", ":"), ensure_ascii=False))
     print(len(tables["teams"]), "teams", len(replays), "series through", through)
 

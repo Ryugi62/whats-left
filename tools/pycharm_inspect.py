@@ -1,4 +1,4 @@
-"""Run PyCharm's inspections without opening a window, and stop if the IDE hangs.  python tools/inspect.py"""
+"""Run PyCharm's inspections without opening a window, and stop if the IDE hangs.  python tools/pycharm_inspect.py"""
 import json
 import subprocess
 import sys

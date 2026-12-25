@@ -28,8 +28,12 @@ def summary(rows) -> dict[str, Any]:
 
 
 def after_bans(rows):
+    """Hit rates and reliability once this game's bans are known, so the page can show a real track record."""
     return {**{m: b.hit_rate(rows, m, 3) for m in ("crossed_out", "league", "forecast")}, "forecasts": len(rows),
-            "lead": b.lead_interval(rows, "forecast", "crossed_out")}
+            "lead": b.lead_interval(rows, "forecast", "crossed_out"), "bins": b.reliability(rows, "forecast"),
+            "by_game": {n: {"forecasts": sum(r.game_no == n for r in rows),
+                            "bins": b.reliability([r for r in rows if r.game_no == n], "forecast")}
+                        for n in range(1, 6)}}
 
 
 def main():
