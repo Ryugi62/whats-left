@@ -52,6 +52,7 @@ def main(base, shots=None):
                         print(name, width, theme, *problems, sep=" | ")
                     tab.close()
         flow(browser, base, bad)
+        review(browser, base, bad)
         browser.close()
     print(f"{len(STATES) * len(SIZES) * 2} views checked,", "all clean" if not bad else f"{len(bad)} with problems")
     return 1 if bad else 0
@@ -71,7 +72,7 @@ def flow(browser, base, bad):
     tab.click(".role .pick")
     if "banned" not in tab.inner_text(".role"):
         problems.append("pressing a champion did not ban it")
-    if "bans known" not in tab.inner_text(".bans"):
+    if "known" not in tab.inner_text(".bans"):
         problems.append("ban banner does not say the track record is from games with bans known")
     tab.click("[data-unban]")
     if tab.inner_text(".pick .n") != first or "banned" in tab.inner_text(".role"):
@@ -85,6 +86,84 @@ def flow(browser, base, bad):
         bad.append(("flow", 1280, "dark", problems))
         print("flow", *problems, sep=" | ")
     tab.close()
+
+
+def review(browser, base, bad):
+    """The four things review stopped on 12/25, each walked the way the reviewer walked it."""
+    problems = []
+    pct = lambda p: f"{round(p * 100)}%"
+    tab = browser.new_page(viewport={"width": 1280, "height": 900})
+    tab.on("pageerror", lambda e: problems.append(f"script: {e}"))
+    tab.goto(f"{base}?state=game5", wait_until="networkidle")
+    scores = tab.evaluate("fetch('data/scores.json').then(r => r.json())")
+    tab.click('.pick[data-ban="Syndra"]') if tab.locator('.pick[data-ban="Syndra"]').count() else tab.click(".role .pick")
+    tab.wait_for_timeout(150)
+    one = scores["test_by_bans"]["1"]["by_game"]["5"]
+    counts = {b["claims"] for b in one["bins"]}
+    said = tab.inner_text(".call p")
+    shown = [int(x.replace(",", "")) for x in __import__("re").findall(r"out of ([\d,]+)", said)]
+    if shown and shown[0] not in counts:
+        problems.append(f"one ban: call quotes {shown[0]} calls, not from the one-ban record {sorted(counts)}")
+    if "only the first ban known" not in tab.inner_text(".bans"):
+        problems.append("ban banner does not say the record is for one ban known")
+    games = [tab.inner_text(f'[data-game="{g}"] small') for g in range(1, 6)]
+    want = [pct(scores["test_by_bans"]["1"]["by_game"][str(g)]["top3"]) for g in range(1, 6)]
+    if games != want:
+        problems.append(f"game buttons show {games} with one ban, want {want}")
+    tab.goto(f"{base}", wait_until="networkidle")
+    tab.click('[data-game="2"]')
+    tab.fill("#type", "Azir")
+    tab.press("#type", "Enter")
+    body = tab.inner_text("#app")
+    if "11 of 10" in body or "-1 to go" in body:
+        problems.append("a full game took an eleventh champion")
+    tab.goto(f"{base}?state=empty", wait_until="networkidle")
+    for n in ("Azir", "Azir"):
+        tab.fill("#type", n)
+        tab.press("#type", "Enter")
+    if tab.inner_text(".gone").count("Azir") != 1:
+        problems.append("the same champion went in twice")
+    tab.close()
+    tab = browser.new_page(viewport={"width": 1280, "height": 900})
+    tab.on("pageerror", lambda e: problems.append(f"script: {e}"))
+    tab.route("**/data/tables.json", lambda r: r.abort())
+    tab.goto(f"{base}?theme=dark", wait_until="load")
+    tab.wait_for_selector(".broke")
+    for n in ("Azir", "Bard", "Syndra"):
+        tab.fill("#type", n)
+        tab.press("#type", "Enter")
+    tab.unroute("**/data/tables.json")
+    tab.click("[data-retry]")
+    tab.wait_for_selector(".call", timeout=5000)
+    names = tab.inner_text(".gone")
+    if not all(n in names for n in ("Azir", "Bard", "Syndra")):
+        problems.append(f"Try again lost the typed names: {names!r}")
+    tab.close()
+    # Smaller things from the same review: shorthand, pasted lines, the eleventh ban, a refresh.
+    tab = browser.new_page(viewport={"width": 1280, "height": 900})
+    tab.on("pageerror", lambda e: problems.append(f"script: {e}"))
+    tab.goto(f"{base}?theme=dark", wait_until="networkidle")
+    tab.click("[data-clear]")
+    tab.fill("#type", "j4")
+    if "Jarvan IV" not in tab.inner_text("#list"):
+        problems.append("j4 does not find Jarvan IV")
+    tab.fill("#type", "")
+    tab.evaluate("""() => { const i = document.querySelector('#type'), d = new DataTransfer();
+      d.setData('text/plain', 'Azir\\nBard\\nNotAChamp\\nAzir'); i.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true })); }""")
+    msg = tab.inner_text(".msg")
+    if "2 champions added" not in msg or "NotAChamp" not in msg or "already" not in msg:
+        problems.append(f"pasting lines: {msg!r}")
+    tab.reload(wait_until="networkidle")
+    if "Bard" not in tab.inner_text(".gone"):
+        problems.append("a refresh lost the typed names")
+    for _ in range(11):
+        tab.click(".role .pick")
+    if "ten bans" not in tab.inner_text(".msg"):
+        problems.append("the eleventh ban says nothing")
+    tab.close()
+    if problems:
+        bad.append(("review", 1280, "dark", problems))
+        print("review", *problems, sep=" | ")
 
 
 if __name__ == "__main__":

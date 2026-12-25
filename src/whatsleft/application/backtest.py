@@ -40,15 +40,28 @@ def replay(games: list[Game], params: Params):
             past[team].append(game.picks[side])
 
 
+# Pro draft: blue, red, blue, red, blue, red, then red opens the second phase.
+_ORDER = ((0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2), (1, 3), (0, 3), (1, 4), (0, 4))
+
+
+def draft_order(bans) -> list[str]:
+    """Bans in the order they are made, so `the first k` means what a coach has seen after k bans."""
+    return [bans[side][i] for side, i in _ORDER if i < len(bans[side])]
+
+
 def run(games, params: Params, start: datetime, end: datetime | None = None, min_games: int = 10,
-        bans_known: bool = False) -> list[Row]:
+        bans_known: bool | int = False) -> list[Row]:
+    """bans_known: False for none, True for all of this game's bans, a number for the first that many."""
     rows = []
     for game, gone, tables, past in replay(games, params):
         if end and game.start >= end:
             break
         if game.start < start:
             continue
-        banned = {*game.bans[0], *game.bans[1]} if bans_known else set()
+        if bans_known is True:
+            banned = {*game.bans[0], *game.bans[1]}
+        else:
+            banned = set(draft_order(game.bans)[:int(bans_known)])
         for side, team in enumerate(game.teams):
             if len(past[team]) < min_games:
                 continue

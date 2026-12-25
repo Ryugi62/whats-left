@@ -25,7 +25,7 @@ The league's recent picks beat the opponent's own sheet by 6.4 points (95% inter
 ## Is the data right?
 We compared our record with the official GRID tables supplied for the hackathon. All 1,682 official games we could check had the same ten picks and the same winner, and 1,681 had the same game number. GRID data is not stored here.
 
-Bans change the track record too. Once this game's bans are known, a stated 20% to 30% came true 27.1% of the time over 17,711 calls, so the page swaps in those figures the moment you try a ban.
+Bans change the track record too, and how much depends on how many you know. We replay 2026 once for every count from one ban to ten, taking the bans in draft order. In game 5, a stated 30% to 40% came true 15.7% of the time with only the first ban known (166 calls) and 30.9% with all ten (165 calls). The page uses the record for exactly as many bans as you entered, on the call, the bars and the game buttons.
 
 ## The page
 Open `web/index.html` over HTTP (`python -m http.server 8731 --directory web`). It is plain HTML, CSS and one ES module; no build step and nothing to install. `web/forecast.js` holds the same rule as `src/whatsleft/domain/forecast.py`, and `tests/test_browser_parity.py` keeps the two equal to 1e-9. Add `?state=empty|ban|twice|game5|few|broken|partial` and `&theme=light` to open a state straight away.
@@ -36,7 +36,7 @@ Names load from `web/data/names.json` on their own, so a champion you typed stay
 ```sh
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest
-.venv/bin/python -m whatsleft.adapters.evaluate   # about 30 seconds, writes reports/scores.json
+.venv/bin/python -m whatsleft.adapters.evaluate   # 1 to 2 minutes (eleven replays of 2026), writes reports/scores.json
 .venv/bin/python -m whatsleft.adapters.export     # writes web/data
 python -m http.server 8731 --directory web &      # then walk the page in a browser:
 python tools/check_web.py http://localhost:8731/  # 60 views, every state at 320, 390 and 1280, both themes

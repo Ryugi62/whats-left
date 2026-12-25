@@ -27,13 +27,16 @@ def summary(rows) -> dict[str, Any]:
     return out
 
 
-def after_bans(rows):
+def after_bans(rows, lead=True):
     """Hit rates and reliability once this game's bans are known, so the page can show a real track record."""
-    return {**{m: b.hit_rate(rows, m, 3) for m in ("crossed_out", "league", "forecast")}, "forecasts": len(rows),
-            "lead": b.lead_interval(rows, "forecast", "crossed_out"), "bins": b.reliability(rows, "forecast"),
-            "by_game": {n: {"forecasts": sum(r.game_no == n for r in rows),
-                            "bins": b.reliability([r for r in rows if r.game_no == n], "forecast")}
-                        for n in range(1, 6)}}
+    out = {**{m: b.hit_rate(rows, m, 3) for m in ("crossed_out", "league", "forecast")}, "forecasts": len(rows),
+           "bins": b.reliability(rows, "forecast"),
+           "by_game": {n: {"forecasts": len(g), "top3": b.hit_rate(g, "forecast", 3),
+                           "bins": b.reliability(g, "forecast")}
+                       for n in range(1, 6) for g in [[r for r in rows if r.game_no == n]]}}
+    if lead:
+        out["lead"] = b.lead_interval(rows, "forecast", "crossed_out")
+    return out
 
 
 def main():
@@ -48,6 +51,8 @@ def main():
         "test_lcs": summary([r for r in test if "LCS" in r.series]),
         "test_c9_opponents": None,
         "test_after_bans": after_bans(b.run(games, params, TEST_FROM, bans_known=True)),
+        # The page has to answer for the bans you entered, not all ten: one ban known is a much weaker forecast.
+        "test_by_bans": {k: after_bans(b.run(games, params, TEST_FROM, bans_known=k), lead=False) for k in range(1, 11)},
     }
     c9 = {r.series for r in test if r.team == "Cloud9"}
     report["test_c9_opponents"] = summary([r for r in test if r.series in c9 and r.team != "Cloud9"])
