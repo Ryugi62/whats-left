@@ -53,6 +53,7 @@ def main(base, shots=None):
                     tab.close()
         flow(browser, base, bad)
         review(browser, base, bad)
+        waiting(browser, base, bad)
         browser.close()
     print(f"{len(STATES) * len(SIZES) * 2} views checked,", "all clean" if not bad else f"{len(bad)} with problems")
     return 1 if bad else 0
@@ -164,6 +165,49 @@ def review(browser, base, bad):
     if problems:
         bad.append(("review", 1280, "dark", problems))
         print("review", *problems, sep=" | ")
+
+
+def waiting(browser, base, bad):
+    """Hold the tables back like a slow network (SPEC A8): the frame shows at once, then the forecast or the warning."""
+    for width, height in SIZES:
+        for theme in ("dark", "light"):
+            problems, held = [], []
+            tab = browser.new_page(viewport={"width": width, "height": height})
+            tab.on("pageerror", lambda e: problems.append(f"script: {e}"))
+            tab.add_init_script(f"""localStorage.whatsleft ??= JSON.stringify({{theme: "{theme}"}})""")
+            tab.route(lambda url: any(f"data/{n}.json" in url for n in ("tables", "replays", "scores")), lambda r: held.append(r))
+            tab.goto(base, wait_until="domcontentloaded")
+            tab.wait_for_timeout(800)
+            seen = lambda: tab.evaluate("document.documentElement.dataset.theme")
+            body = tab.inner_text("#app")
+            if "Loading 1,682 pro games" not in body:
+                problems.append(f"nothing says the tables are loading: {body[:60]!r}")
+            if seen() != theme:
+                problems.append(f"saved theme {theme} not used while loading")
+            if tab.evaluate(OVERFLOW)[0] > 0:
+                problems.append("loading frame is wider than the window")
+            other = "light" if theme == "dark" else "dark"
+            tab.click(".theme")
+            if seen() != other:
+                problems.append("theme button does nothing while loading")
+            tab.wait_for_timeout(7800)
+            if "Still loading" not in tab.inner_text("#app"):
+                problems.append("no second message after 8 seconds")
+            for r in held:
+                r.continue_()
+            try:
+                tab.wait_for_selector(".pick", timeout=15000)
+            except Exception:
+                problems.append("forecast did not replace the loading frame")
+            if tab.locator(".wait").count() or seen() != other:
+                problems.append("loading frame or the old theme is still there after the tables arrived")
+            tab.click(".theme")
+            if seen() != theme:
+                problems.append("theme button broken after loading")
+            tab.close()
+            if problems:
+                bad.append(("waiting", width, theme, problems))
+                print("waiting", width, theme, *problems, sep=" | ")
 
 
 if __name__ == "__main__":

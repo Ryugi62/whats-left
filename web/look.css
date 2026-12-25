@@ -127,3 +127,11 @@ footer { border-top: 1px solid var(--line); padding-block: 20px 40px; font-size:
 /* 320px: the lead column has to wrap, or the table pushes the page sideways */
 @media (max-width: 380px) { td:last-child, th:last-child { padding-left: 6px; } td:last-child { white-space: normal; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* loading: the page frame is drawn at once, only the numbers wait */
+.wait .ph { display: block; background: var(--panel); border-radius: 4px; animation: wait 1.6s ease-in-out infinite; }
+.wait .ph.f { height: 44px; border: 1px solid var(--line); } .wait .ph.g { height: 50px; }
+.wait .ph.t { height: 13px; width: 70%; margin: 6px 0 16px; }
+.wait .ph.r { height: 52px; border-top: 1px solid var(--line); border-radius: 0; background: linear-gradient(var(--panel),var(--panel)) 0 11px/45% 14px no-repeat, linear-gradient(var(--line),var(--line)) 0 38px/100% 1px no-repeat; }
+.wait .setup > div:last-child { align-self: start; }
+@keyframes wait { 50% { opacity: .45; } }
+@media (max-width: 720px) { .wait .role:nth-child(n+3) { display: none; } }

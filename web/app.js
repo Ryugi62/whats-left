@@ -1,6 +1,13 @@
 /* What's Left, the page itself. The forecast rule lives in forecast.js and is shared with the Python side. */
 import { ROLES, forecast, habits } from "./forecast.js";
 
+/* The theme button works from the first moment, so it is wired before anything is fetched. index.html sets the saved theme. */
+document.querySelector(".theme").addEventListener("click", () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem("whatsleft", JSON.stringify({ ...JSON.parse(localStorage.getItem("whatsleft") || "{}"), theme: root.dataset.theme })); } catch {}
+});
+
 /* Names load on their own, so a champion you typed stays on screen even when the forecast tables do not arrive. */
 const read = async (name) => {
   const answer = await fetch(`data/${name}.json`, { cache: "no-cache" });
@@ -235,7 +242,6 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button,a,li[data-pick]"), d = b?.dataset;
   if (!b) return;
-  if (b.matches(".theme")) { const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark"; save(); return; }
   if (d.pick) return enter(d.pick);
   if (d.ban) { const i = b.closest(".role").dataset.role; if (S.bans.length === 10) { S.msg = "A game has ten bans at most. Undo one to try another."; return draw(`[data-role="${i}"] [data-ban="${CSS.escape(d.ban)}"]`); } S.msg = ""; S.bans.push(d.ban); return draw(`[data-role="${i}"] [data-unban="${CSS.escape(d.ban)}"]`); }
   if (d.unban) { const i = b.closest(".role").dataset.role; S.bans = S.bans.filter((x) => x !== d.unban); return draw(`[data-role="${i}"] [data-ban="${CSS.escape(d.unban)}"]`); }
@@ -257,7 +263,6 @@ document.addEventListener("pointerdown", (e) => { const l = $("#list"); if (l &&
 document.addEventListener("change", (e) => { if (e.target.id === "team") { S.team = e.target.value; S.bans = []; S.example = false; draw("#team"); } if (e.target.id === "pastsel") { S.past = e.target.value; draw("#pastsel"); } });
 addEventListener("hashchange", () => { draw(); scrollTo(0, 0); show(); });
 const show = () => { const l = $(".series"), a = l && $("[aria-current]", l); if (a) l.scrollTop = Math.max(0, a.offsetTop - l.clientHeight / 2); };
-document.documentElement.dataset.theme = query.get("theme") || SAVED.theme || "dark";
 if (PRESET === "twice") add("Lee Sin");
 draw();
 show();

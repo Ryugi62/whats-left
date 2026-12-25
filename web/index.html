@@ -12,10 +12,26 @@
 <link rel="preload" href="Archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="look.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%2335d07f'/%3E%3C/svg%3E">
+<script>
+/* before paint: the saved theme, so a light-theme user never sees a dark flash while the tables load */
+try { const t = new URLSearchParams(location.search).get("theme") || JSON.parse(localStorage.getItem("whatsleft") || "{}").theme; if (t) document.documentElement.dataset.theme = t; } catch {}
+/* after 8 seconds still waiting, say so (app.js replaces #app when the tables arrive or fail) */
+setTimeout(() => { const p = document.querySelector("[data-wait]"); if (p) p.textContent = "Still loading. On a slow connection this can take about 20 seconds."; }, 8000);
+</script>
 </head>
 <body>
 <header class="wrap top"><a class="brand" href="#next">What&rsquo;s <s>Gone</s> Left</a><nav class="nav" aria-label="Main"><a href="#next">Next game</a><a href="#past">Past series</a><a href="#right">How often right</a></nav><button class="theme" aria-label="Switch light and dark"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7.5"/><path d="M10 2.5v15a7.5 7.5 0 0 0 0-15Z" fill="currentColor"/></svg></button></header>
-<main class="wrap" id="app"></main>
+<main class="wrap" id="app"><div class="wait" aria-busy="true">
+<p class="tag">Every champion played is gone. See what they have left, and how much to trust it.</p>
+<section class="setup" aria-hidden="true"><div class="side"><div><span class="label">Opponent</span><i class="ph f"></i></div><div><span class="label">Next game</span><i class="ph f g"></i></div></div><div><span class="label">Champions already played, by either team</span><i class="ph f"></i></div></section>
+<section class="call"><div role="status"><h1>Loading 1,682 pro games&hellip;</h1><p class="soft" data-wait>The forecast shows here as soon as they arrive.</p></div></section>
+<div class="roles" aria-hidden="true">
+<section class="role"><h2>Top</h2><i class="ph t"></i><i class="ph r"></i><i class="ph r"></i><i class="ph r"></i></section>
+<section class="role"><h2>Jungle</h2><i class="ph t"></i><i class="ph r"></i><i class="ph r"></i><i class="ph r"></i></section>
+<section class="role"><h2>Mid</h2><i class="ph t"></i><i class="ph r"></i><i class="ph r"></i><i class="ph r"></i></section>
+<section class="role"><h2>Bot</h2><i class="ph t"></i><i class="ph r"></i><i class="ph r"></i><i class="ph r"></i></section>
+<section class="role"><h2>Support</h2><i class="ph t"></i><i class="ph r"></i><i class="ph r"></i><i class="ph r"></i></section>
+</div><noscript><p>What's Left needs JavaScript to work out the forecast.</p></noscript></div></main>
 <footer class="wrap"><p>Match data: <a href="https://lol.fandom.com">Leaguepedia</a>, CC BY-SA 3.0, through 2026-11-14. <a href="https://github.com/ryugi62/whats-left">Source and how it is scored</a>.</p><p>What's Left isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></footer>
 <script type="module" src="app.js"></script>
 </body>
