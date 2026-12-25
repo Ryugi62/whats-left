@@ -17,7 +17,7 @@ function roleShare(league, role, name) {
 
 /** Probability of each champion that is left, highest first: [[name, p], ...] */
 export function forecast({ params, league, teams }, team, role, used = [], banned = []) {
-  const counts = teams[team] ?? EMPTY; // no team: the league as a whole
+  const counts = team && Object.hasOwn(teams, team) ? teams[team] : EMPTY; // no team: the league as a whole
   const taken = new Set([...used, ...banned]);
   const names = new Set([...Object.keys(league.picks[role]), ...Object.keys(counts.picks[role])]);
   const scores = [];

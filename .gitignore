@@ -12,3 +12,6 @@ stl-hackathon-2026-grid-starter/
 *.parquet
 *.sqlite
 *.duckdb
+
+# videos are on YouTube, not in git
+docs/*.mp4

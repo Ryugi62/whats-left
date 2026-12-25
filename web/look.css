@@ -58,7 +58,7 @@ select.field { appearance: none; padding-right: 36px; background: var(--bg) url(
 
 /* the call */
 .call { padding: 24px 0 18px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px 40px; align-items: end; }
-h1 { font-size: 34px; line-height: 1.08; font-weight: 800; letter-spacing: -.025em; font-stretch: 90%; text-wrap: balance; }
+h1 { font-size: 34px; line-height: 1.08; font-weight: 800; letter-spacing: -.025em; font-stretch: 90%; text-wrap: balance; } h1:focus { outline: none; }
 .call p { font-size: 17px; margin-top: 8px; max-width: 74ch; text-wrap: pretty; } .call p b { font-weight: 750; }
 .key { display: grid; gap: 4px; font-size: 13px; color: var(--soft); white-space: nowrap; }
 .key span { display: flex; align-items: center; gap: 8px; } .key i { width: 26px; height: 10px; flex: none; position: relative; }

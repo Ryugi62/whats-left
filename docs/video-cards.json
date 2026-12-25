@@ -1,0 +1,28 @@
+{
+ "title": {"secs": 6, "title": "What's Left", "lines": [
+  "For a League coach in the few minutes between games of a fearless series.",
+  "Every champion already played is gone for both teams. What will the opponent pick from what is left, and how much should you trust that?"]},
+ "walk": [
+  ["open", "The live page. The opponent's likeliest pick in each role, from the champions still left. This recording is not cut or sped up."],
+  ["trust", "Every number carries its track record: we say 29%, and calls like that in game 3 came true 18% of the time, out of 3,502."],
+  ["ban", "Try a ban. Syndra out: Orianna moves up to 30%, and the record switches to forecasts made knowing only one ban."],
+  ["game5", "Game 5 is where it is weakest, and the page says so: we say 36%, calls like that came true 15% of 168."],
+  ["type", "Type champions as they are played: a few letters and Enter. Shorthand like j4 works. The forecast changes on every name."],
+  ["past", "Past series: what the page would have said before every game of one team's 2026 series, right or wrong."],
+  ["past5", "This 3-2 series from May 23: 4, 4, 2, 3 of 5 in our top 3, then 0 of 5 in game 5. Misses look the same as hits."],
+  ["right", "How often right: when we say 30%, does it happen 30% of the time? Mostly up to 30%. Above that we are too sure."]
+ ],
+ "after": [
+  {"secs": 11, "title": "Real pick in our top 3 for its role", "lines": [
+    ["Opponent's last 20 games, the usual sheet", "31.0%", false],
+    ["Same sheet, used champions crossed out", "39.4%", false],
+    ["What the whole league picked lately", "45.8%", false],
+    ["What's Left", "47.8%", true],
+    ["What's Left once bans are entered", "60.3%", true]],
+   "foot": "23,305 picks from 965 series in 2026. Every forecast used only earlier games; settings were chosen on 2025 games. In game 5 the lead over the crossed-out sheet (36.1% to 33.0%) is not clear, and we say so."},
+  {"secs": 10, "title": "Built with JetBrains tools", "lines": ["Junie reviewed the whole repository: 8 findings, each with file, line and a way to reproduce, plus an audit for future games leaking into a forecast, which came back clean. It then fixed all 8 on a branch, and we checked each fix before merging.", "PyCharm runs its inspections without a window (tools/pycharm_inspect.py); it flagged shadowed names and loose types, which we fixed."],
+   "foot": "AI_SHOWCASE.md in the repository logs which tool did what, step by step."},
+  {"secs": 8, "title": "Try it", "lines": ["ryugi62.github.io/whats-left", "github.com/Ryugi62/whats-left  (MIT)", "Match data: Leaguepedia, CC BY-SA 3.0, through 2026-11-14. Checked against all 1,682 official GRID games we could match: same ten picks and winner."],
+   "foot": "What's Left isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc."}
+ ]
+}

@@ -42,7 +42,7 @@ function bins(game) {
 const top3 = (g) => S.bans.length ? banned().by_game[g].top3 : SCORES.test_by_game[g].forecast.top3;
 function record(game, p) {
   if (p < 0.05) return null;
-  return bins(game).find((b) => p >= b.from - 1e-9 && p < b.from + 0.1 - 1e-9) ?? { claims: 0 };
+  return bins(game).find((b) => p >= b.from - 1e-9 && (p < b.from + 0.1 - 1e-9 || b.from >= 0.9 - 1e-9)) ?? { claims: 0 };
 }
 function recordText(game, p) {
   const r = record(game, p);
@@ -59,9 +59,9 @@ const byGame = (series) => series.slice(1).map((g, i) => g.used_before.filter((n
 let EXAMPLE, example, KEYS;
 /** Everything that hangs off the replays; run again when a retry brings them in. */
 function fromReplays() {
-  EXAMPLE = REPLAYS ? Object.entries(REPLAYS).find(([, v]) => v[0].date === "2026-05-23")[0] : null;
+  EXAMPLE = REPLAYS ? Object.entries(REPLAYS).find(([, v]) => v[0]?.date === "2026-05-23")?.[0] ?? null : null;
   example = EXAMPLE ? byGame(REPLAYS[EXAMPLE]) : [[], [], [], []];
-  KEYS = Object.keys(REPLAYS ?? {}).sort((a, b) => REPLAYS[a][0].date < REPLAYS[b][0].date ? 1 : -1);
+  KEYS = Object.keys(REPLAYS ?? {}).sort((a, b) => REPLAYS[b][0].date.localeCompare(REPLAYS[a][0].date));
 }
 fromReplays();
 let TEAMS, NAMES;
@@ -114,10 +114,11 @@ function add(name) {
 function regulars(team, i) { const p = TABLES.teams[team].picks[i], all = Object.values(p).reduce((a, b) => a + b, 0); return Object.keys(p).filter((n) => p[n] / all >= 0.05); }
 function call() {
   const u = used(); let best = null;
-  ROLES.forEach((r, i) => { const [n, p] = forecast(TABLES, S.team, i, u, S.bans)[0]; if (!best || p > best.p) best = { r, n, p }; });
+  ROLES.forEach((r, i) => { const top = forecast(TABLES, S.team, i, u, S.bans)[0]; if (top && (!best || top[1] > best.p)) best = { r, n: top[0], p: top[1] }; });
+  if (!best) return "";
   const r = record(S.game, best.p), t = esc(short(S.team));
   const like = !r || r.claims < FEWEST ? `Only ${r?.claims ?? 0} earlier calls were that high in game ${S.game}, too few to check.` : `Calls like that in game ${S.game} came true <b>${pct(r.observed)}</b> of the time, out of ${num(r.claims)}.`;
-  return `<section class="call"><div><h1>${t}, game&nbsp;${S.game}: ${esc(best.n)} ${best.r.toLowerCase()} is the likeliest pick.</h1><p>We say <b>${pct(best.p)}</b>. ${like}${S.game === 5 ? " Game 5 is where we are weakest: use this as a shortlist, not an answer." : ""}</p></div>
+  return `<section class="call"><div><h1 tabindex="-1">${t}, game&nbsp;${S.game}: ${esc(best.n)} ${best.r.toLowerCase()} is the likeliest pick.</h1><p>We say <b>${pct(best.p)}</b>. ${like}${S.game === 5 ? " Game 5 is where we are weakest: use this as a shortlist, not an answer." : ""}</p></div>
   <div class="key" aria-hidden="true"><span><i class="k3"></i>What we say</span><span><i class="k1"></i>How often calls like it came true</span><span><i class="k2"></i>Said, but did not happen</span></div></section>`;
 }
 function role(name, i) {
@@ -148,14 +149,14 @@ function next() {
 const broke = () => `<section class="broke"><h2>The forecast tables did not load.</h2><p>We show no numbers rather than old ones. The champions you typed are still here.</p><button class="btn" data-retry>Try again</button></section>`;
 
 /* ---- past series ---- */
-const YES = `<svg viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m1 7 4 4 7-9"/></svg>`, NO = `<svg viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 2 9 9m0-9-9 9"/></svg>`;
+const YES = `<svg aria-hidden="true" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m1 7 4 4 7-9"/></svg>`, NO = `<svg aria-hidden="true" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 2 9 9m0-9-9 9"/></svg>`;
 const foe = (g) => Object.keys(g.teams).find((t) => t !== "Cloud9"), held = (g) => g.teams[foe(g)].roles.filter((r) => r.forecast.slice(0, 3).some((f) => f[0] === r.actual)).length;
 const wins = (v) => { const w = v.filter((g) => g.winner === "Cloud9").length; return [w, v.length - w]; };
 function past() {
   const v = REPLAYS[S.past], t = foe(v[0]), [w, l] = wins(v), counts = v.map(held), at = KEYS.indexOf(S.past);
   return `<div class="past"><nav class="series" aria-label="Series"><h2><span>Cloud9 in 2026</span><span>Right of 5, by game</span></h2>${KEYS.map((k) => { const x = REPLAYS[k], [a, b] = wins(x); return `<a href="#past" data-past="${esc(k)}" ${k === S.past ? 'aria-current="true"' : ""}><span class="soft">${day(x[0].date)}</span><span><b>${esc(short(foe(x[0])))}</b> <span class="soft">${a}–${b}</span></span><span class="h">${x.map(held).join("")}</span></a>`; }).join("")}</nav>
   <section class="show"><div class="pickone"><button data-step="1" aria-label="Earlier series" ${at === KEYS.length - 1 ? "disabled" : ""}>‹</button><select class="field" id="pastsel" aria-label="Series">${KEYS.map((k) => { const x = REPLAYS[k], [a, b] = wins(x); return `<option value="${esc(k)}" ${k === S.past ? "selected" : ""}>${day(x[0].date)}, ${esc(short(foe(x[0])))} ${a}–${b}</option>`; }).join("")}</select><button data-step="-1" aria-label="Later series" ${at === 0 ? "disabled" : ""}>›</button></div>
-  <h1>Cloud9 ${w}–${l} ${esc(short(t))}: ${counts.reduce((a, b) => a + b)} of ${v.length * 5} picks were in our top 3.</h1><p>${esc(v[0].event)}, ${day(v[0].date, 1)}. Each forecast used only matches played before that game. Under each role: our top 3, then what ${esc(short(t))} really played.</p>
+  <h1 tabindex="-1">Cloud9 ${w}–${l} ${esc(short(t))}: ${counts.reduce((a, b) => a + b)} of ${v.length * 5} picks were in our top 3.</h1><p>${esc(v[0].event)}, ${day(v[0].date, 1)}. Each forecast used only matches played before that game. Under each role: our top 3, then what ${esc(short(t))} really played.</p>
   <div class="grid"><div class="g head"><span></span>${ROLES.map((r) => `<span>${r}</span>`).join("")}</div>${v.map((g, gi) => `<div class="g"><div><h3>Game ${g.n}</h3><p class="w">${esc(short(g.winner))} won</p><p class="big">${counts[gi]}<small> of 5</small></p></div>${g.teams[t].roles.map((r, i) => { const top = r.forecast.slice(0, 3), ok = top.some((f) => f[0] === r.actual); return `<div class="cell"><span class="r">${ROLES[i]}</span><ol aria-label="We said">${top.map((f) => `<li class="${f[0] === r.actual ? "on" : ""}"><span>${esc(f[0])}</span><span>${pct(f[1])}</span></li>`).join("")}</ol><div><p class="act ${ok ? "y" : ""}">${ok ? YES : NO}<span><span class="sr">${ok ? "In our top 3: " : "Missed: "}</span>${esc(r.actual)}</span></p>${ok ? "" : `<p class="of">we said ${r.actual_p < 0.005 ? "under 1%" : pct(r.actual_p)}</p>`}</div></div>`; }).join("")}</div>`).join("")}</div></section></div>`;
 }
 
@@ -163,7 +164,7 @@ function past() {
 function right() {
   const t = SCORES.test, by = SCORES.test_by_game, o = S.cal ? by[S.cal] : t, bins = o.forecast.bins, a = SCORES.test_after_bans;
   const m = (n, sub, x, us) => `<div class="m ${us ? "us" : ""}"><span>${n}<small>${sub}</small></span><span class="t"><i style="width:${(x / 0.7 * 100).toFixed(1)}%"></i></span><b>${one(x)}</b></div>`;
-  return `<section class="lead"><h1>The league’s last two weeks tell you more than your opponent’s last 20 games.</h1><p>We forecast ${num(t.forecasts)} real picks from ${t.series} series in 2026. Settings were chosen on 2025 matches only.</p></section>
+  return `<section class="lead"><h1 tabindex="-1">The league’s last two weeks tell you more than your opponent’s last 20 games.</h1><p>We forecast ${num(t.forecasts)} real picks from ${t.series} series in 2026. Settings were chosen on 2025 matches only.</p></section>
   <section class="sec first"><div><h2>Real pick in the top 3</h2><p>Per role, before any bans.</p></div><div>${m("Opponent’s last 20 games", "The usual sheet", t.sheet.top3)}${m("Same sheet, used champions crossed out", "The sheet, kept up to date", t.crossed_out.top3)}${m("What the league picked lately", "Used champions removed", t.league.top3)}${m("What’s Left", "League first, then their habits", t.forecast.top3, 1)}${m("What’s Left, once bans are in", `The crossed-out sheet gets ${one(a.crossed_out)}`, a.forecast, 1)}</div></section>
   <section class="sec"><div><h2>When we say 30%, does it happen 30% of the time?</h2><p>${["Mostly, up to 30%. Above that we are too sure of ourselves.", "Yes. In game 1 we are, if anything, too careful.", "Close. Game 2 holds up to 40%.", "Up to 20%. After that we overstate it.", "Only under 20%. Above that we overstate it.", "Not above 10%. We said 30 to 40% 168 times and were right 15% of the time."][S.cal]}</p></div><div><div class="seg" role="group" aria-label="Game">${["All", 1, 2, 3, 4, 5].map((g, i) => `<button data-cal="${i}" aria-pressed="${i === S.cal}">${i ? "" : ""}${g}</button>`).join("")}</div>${bins.map((b) => { const lo = Math.round(b.from * 100), few = b.claims < FEWEST; return `<div class="c"><span class="say">${lo || 5}–${lo + 10}%</span>${bar(b.stated, b, 0.7)}<span class="res">${few ? `<span class="soft">only ${b.claims}, too few to say</span>` : `came true <b>${pct(b.observed)}</b> <span class="soft">of ${num(b.claims)}</span>`}</span></div>`; }).join("")}</div></section>
   <section class="sec"><div><h2>It gets harder every game</h2><p>Top 3 holds the real pick. The lead is over the crossed-out sheet, with its 95% range.</p></div><div><table><thead><tr><th>Game</th><th class="wide">Series</th><th>Crossed out</th><th>League</th><th>What’s Left</th><th>Lead</th></tr></thead><tbody>${[1, 2, 3, 4, 5].map((g) => { const x = by[g], [d, lo, hi] = x.lead_over_crossed_out_top3, f = (n) => (n * 100).toFixed(1).replace("-", "−"); return `<tr><th scope="row">${g}</th><td class="wide">${x.series}</td><td>${one(x.crossed_out.top3)}</td><td>${one(x.league.top3)}</td><td class="b">${one(x.forecast.top3)}</td><td>${lo > 0 ? `+${f(d)} <span class="soft">(${f(lo)} to ${f(hi)})</span>` : `<b>Unclear</b> <span class="soft">(${f(lo)} to ${f(hi)})</span>`}</td></tr>`; }).join("")}</tbody></table></div></section>
@@ -213,7 +214,7 @@ let pickAt = 0, found = [];
 function suggest() {
   const i = $("#type"), l = $("#list"); found = find(i.value); pickAt = Math.min(pickAt, Math.max(0, found.length - 1));
   l.hidden = !i.value.trim(); i.setAttribute("aria-expanded", String(!l.hidden)); i.removeAttribute("aria-invalid");
-  l.innerHTML = found.length ? found.map((n, k) => `<li role="option" id="o${k}" data-pick="${esc(n)}" aria-selected="${k === pickAt}"><span>${esc(n)}</span>${wentIn(n) ? `<small>went in game ${wentIn(n)}</small>` : ""}</li>`).join("") : `<li><small>No champion starts with that</small></li>`;
+  l.innerHTML = found.length ? found.map((n, k) => `<li role="option" id="o${k}" data-pick="${esc(n)}" aria-selected="${k === pickAt}"><span>${esc(n)}</span>${wentIn(n) ? `<small>went in game ${wentIn(n)}</small>` : ""}</li>`).join("") : `<li role="option" aria-disabled="true"><small>No champion starts with that</small></li>`;
   found.length ? i.setAttribute("aria-activedescendant", "o" + pickAt) : i.removeAttribute("aria-activedescendant");
 }
 const enter = (name) => { add(name); pickAt = 0; draw("#type"); };
