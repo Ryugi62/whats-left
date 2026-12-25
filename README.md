@@ -43,6 +43,9 @@ python tools/check_web.py http://localhost:8731/  # 60 views, every state at 320
 python tools/pycharm_inspect.py                   # PyCharm's inspections, no window
 ```
 
+## Built with JetBrains tools
+Junie reviewed the whole repository and fixed what it found (`reports/junie-review.md`, with our check of each fix); `.junie/guidelines.md` holds the rules it works by here. PyCharm runs its inspections without a window (`tools/pycharm_inspect.py`). `AI_SHOWCASE.md` logs which tool did what, step by step.
+
 Typeface: [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type, SIL Open Font License 1.1 (`web/Archivo-OFL.txt`). Code is MIT; match data is Leaguepedia's, CC BY-SA 3.0.
 
 What's Left isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
