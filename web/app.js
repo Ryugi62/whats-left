@@ -1,12 +1,8 @@
 /* What's Left, the page itself. The forecast rule lives in forecast.js and is shared with the Python side. */
 import { ROLES, forecast, habits } from "./forecast.js";
 
-/* The theme button works from the first moment, so it is wired before anything is fetched. index.html sets the saved theme. */
-document.querySelector(".theme").addEventListener("click", () => {
-  const root = document.documentElement;
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-  try { localStorage.setItem("whatsleft", JSON.stringify({ ...JSON.parse(localStorage.getItem("whatsleft") || "{}"), theme: root.dataset.theme })); } catch {}
-});
+/* index.html looks after the page (theme button, warning, Try again) until this line runs. The theme button stays there. */
+window.started = true;
 
 /* Names load on their own, so a champion you typed stays on screen even when the forecast tables do not arrive. */
 const read = async (name) => {
@@ -14,7 +10,9 @@ const read = async (name) => {
   if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
   return answer.json();
 };
-const NAMES_FILE = await read("names").catch(() => ({ champions: [], teams: [] }));
+let NAMES_FILE = { champions: [], teams: [] };
+const loadNames = async () => { try { NAMES_FILE = await read("names"); } catch (problem) { console.error(problem); } };
+await loadNames();
 let TABLES = null, REPLAYS = null, SCORES = null, LOAD_FAILED = false;
 const loadTables = async () => { [TABLES, REPLAYS, SCORES] = await Promise.all([read("tables"), read("replays"), read("scores")]); };
 try {
@@ -66,8 +64,16 @@ function fromReplays() {
   KEYS = Object.keys(REPLAYS ?? {}).sort((a, b) => REPLAYS[a][0].date < REPLAYS[b][0].date ? 1 : -1);
 }
 fromReplays();
-const TEAMS = NAMES_FILE.teams.length ? NAMES_FILE.teams : Object.keys(TABLES?.teams ?? {});
-const S = { team: TEAMS.includes("FlyQuest") ? "FlyQuest" : TEAMS[0] ?? "", game: EXAMPLE ? 3 : 1, gone: [[...example[0]], [...example[1]], [], []], bans: [], example: !!EXAMPLE, broken: LOAD_FAILED, open: {}, all: {}, msg: "", hit: "", past: EXAMPLE, cal: 0 };
+let TEAMS, NAMES;
+/** Teams to choose from and champions to type; run again when a retry brings them in. */
+function fromNames() {
+  TEAMS = NAMES_FILE.teams.length ? NAMES_FILE.teams : Object.keys(TABLES?.teams ?? {});
+  NAMES = NAMES_FILE.champions.length ? NAMES_FILE.champions
+    : [...new Set((TABLES?.league.picks ?? []).flatMap((t) => Object.keys(t)))].sort();
+}
+fromNames();
+const firstTeam = () => TEAMS.includes("FlyQuest") ? "FlyQuest" : TEAMS[0] ?? "";
+const S = { team: firstTeam(), game: EXAMPLE ? 3 : 1, gone: [[...example[0]], [...example[1]], [], []], bans: [], example: !!EXAMPLE, broken: LOAD_FAILED, open: {}, all: {}, msg: "", hit: "", past: EXAMPLE, cal: 0 };
 if (PRESET === "empty") Object.assign(S, { game: 1, gone: [[], [], [], []], example: false });
 if (PRESET === "ban") S.bans = ["Syndra"];
 if (PRESET === "game5") Object.assign(S, { game: 5, gone: example.map((x) => [...x]) });
@@ -81,8 +87,6 @@ if (SAVED.gone?.length === 4 && SAVED.gone.every(Array.isArray) && (!TEAMS.lengt
 }
 const save = () => { if (PRESET) return; try { localStorage.setItem("whatsleft", JSON.stringify({ team: S.team, game: S.game, gone: S.gone, bans: S.bans, example: S.example, theme: document.documentElement.dataset.theme })); } catch { /* private mode: nothing kept, nothing breaks */ } };
 const used = () => S.gone.slice(0, S.game - 1).flat();
-const NAMES = NAMES_FILE.champions.length ? NAMES_FILE.champions
-  : [...new Set((TABLES?.league.picks ?? []).flatMap((t) => Object.keys(t)))].sort();
 const plain = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 // What coaches type in a hurry.
 const SHORT = { j4: "Jarvan IV", lb: "LeBlanc", gp: "Gangplank", ww: "Warwick", asol: "Aurelion Sol", mf: "Miss Fortune", tf: "Twisted Fate", tk: "Tahm Kench", mundo: "Dr. Mundo", kog: "Kog'Maw", cass: "Cassiopeia", kass: "Kassadin", morg: "Morgana", naut: "Nautilus", ez: "Ezreal", xin: "Xin Zhao", yi: "Master Yi", ks: "Kai'Sa", rek: "Rek'Sai" };
@@ -172,14 +176,19 @@ async function retry(button) {
   if (PRESET === "broken") { S.broken = false; return draw("h1"); } // the shown-on-purpose state has nothing to fetch
   button.disabled = true;
   button.textContent = "Trying again…";
+  const nameless = !NAMES_FILE.champions.length;
+  if (nameless) await loadNames();
+  const useNames = () => { fromNames(); if (!TEAMS.includes(S.team)) S.team = firstTeam(); };
   try {
     await loadTables();
+    if (nameless) useNames();
     fromReplays();
     S.past ??= EXAMPLE;
     S.broken = false;
     draw("h1");
   } catch (problem) {
     console.error(problem);
+    if (nameless && NAMES_FILE.champions.length) { useNames(); return draw("[data-retry]"); } // names came, tables did not: typing works now
     button.disabled = false;
     button.textContent = "Try again";
   }

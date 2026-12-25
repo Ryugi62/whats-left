@@ -17,6 +17,28 @@
 try { const t = new URLSearchParams(location.search).get("theme") || JSON.parse(localStorage.getItem("whatsleft") || "{}").theme; if (t) document.documentElement.dataset.theme = t; } catch {}
 /* after 8 seconds still waiting, say so (app.js replaces #app when the tables arrive or fail) */
 setTimeout(() => { const p = document.querySelector("[data-wait]"); if (p) p.textContent = "Still loading. On a slow connection this can take about 20 seconds."; }, 8000);
+/* Until app.js runs, this page answers for itself: the theme button (kept here for good), and a warning if the program never arrives. */
+document.addEventListener("click", async (e) => {
+  if (e.target.closest(".theme")) {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("whatsleft", JSON.stringify({ ...JSON.parse(localStorage.getItem("whatsleft") || "{}"), theme: root.dataset.theme })); } catch {}
+  }
+  const again = !window.started && e.target.closest("[data-retry]");
+  if (!again) return;
+  again.disabled = true;
+  again.textContent = "Trying again…";
+  try {
+    /* reload only once the files really come, or the browser would show its own error page */
+    for (const file of ["look.css", "forecast.js", "app.js"]) { const got = await fetch(file, { cache: "reload" }); if (!got.ok) throw new Error(file); await got.text(); }
+    location.reload();
+  } catch { again.disabled = false; again.textContent = "Try again"; }
+});
+/* module scripts run, or fail, before this event */
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.started) return;
+  document.querySelector("#app").innerHTML = `<section class="broke"><h2>The forecast tables did not load.</h2><p>We show no numbers rather than old ones.</p><button class="btn" data-retry>Try again</button></section>`;
+});
 </script>
 </head>
 <body>

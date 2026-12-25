@@ -3,6 +3,7 @@
     python3 -m http.server 8731 --directory web &
     python3 tools/check_web.py http://localhost:8731/
 """
+import os
 import pathlib
 import sys
 
@@ -22,7 +23,7 @@ OVERFLOW = """() => [document.documentElement.scrollWidth - innerWidth,
 def main(base, shots=None):
     bad = []
     with sync_playwright() as play:
-        browser = play.chromium.launch()
+        browser = getattr(play, os.environ.get("ENGINE", "chromium")).launch()
         for width, height in SIZES:
             for theme in ("dark", "light"):
                 for name, state, page in STATES:
@@ -54,6 +55,7 @@ def main(base, shots=None):
         flow(browser, base, bad)
         review(browser, base, bad)
         waiting(browser, base, bad)
+        early(browser, base, bad)
         keyboard(browser, base, bad)
         browser.close()
     print(f"{len(STATES) * len(SIZES) * 2} views checked,", "all clean" if not bad else f"{len(bad)} with problems")
@@ -235,6 +237,57 @@ def waiting(browser, base, bad):
             if problems:
                 bad.append(("waiting", width, theme, problems))
                 print("waiting", width, theme, *problems, sep=" | ")
+
+
+def early(browser, base, bad):
+    """The seconds between the frame and the program (SPEC A10), and Try again after the names were lost too (SPEC A11)."""
+    for width, height in SIZES:
+        for lost in ("app.js", "forecast.js", "data"):
+            problems, held = [], []
+            tab = browser.new_page(viewport={"width": width, "height": height})
+            tab.on("pageerror", lambda e: problems.append(f"script: {e}"))
+            here = lambda url: f"/{lost}" in url
+            tab.route(here, (lambda r: r.abort()) if lost == "data" else (lambda r: held.append(r)))
+            tab.goto(base, wait_until="commit")
+            seen = lambda: tab.evaluate("document.documentElement.dataset.theme")
+            if lost != "data":
+                tab.wait_for_selector(".wait")
+                was = seen()
+                tab.click(".theme")
+                if seen() == was:
+                    problems.append("theme button does nothing before the program arrives")
+                chosen = seen()
+                tab.wait_for_timeout(300)
+                for r in held:
+                    r.abort()
+                tab.unroute(here)
+                tab.route(here, lambda r: r.abort())
+            try:
+                tab.wait_for_selector(".broke", timeout=4000)
+                if tab.locator(".wait").count():
+                    problems.append("still says loading next to the warning")
+                if tab.evaluate(OVERFLOW)[0] > 0:
+                    problems.append("warning is wider than the window")
+                tab.click("[data-retry]")
+                tab.wait_for_timeout(500)
+                if tab.inner_text("[data-retry]") != "Try again" or tab.locator("[data-retry]").is_disabled():
+                    problems.append("Try again cannot be pressed a second time")
+                tab.unroute(here)
+                tab.click("[data-retry]")
+                tab.wait_for_selector(".pick", timeout=8000)
+                if lost != "data" and seen() != chosen:
+                    problems.append("the theme chosen early was lost")
+                if tab.locator("#team option").count() < 20 or not tab.input_value("#team"):
+                    problems.append(f"{tab.locator('#team option').count()} teams, chosen {tab.input_value('#team')!r}")
+                tab.fill("#type", "azi")
+                if "Azir" not in tab.inner_text("#list"):
+                    problems.append("azi does not find Azir")
+            except Exception as e:
+                problems.append(f"no way back: {str(e)[:90]!r}")
+            tab.close()
+            if problems:
+                bad.append(("early", width, lost, problems))
+                print("early", width, lost, *problems, sep=" | ")
 
 
 if __name__ == "__main__":

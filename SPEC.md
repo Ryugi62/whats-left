@@ -35,3 +35,5 @@ In a fearless series every champion played is gone for both teams. After each ga
 - A7. Given the exported table, when the browser forecasts, then it matches Python.
 - A8. Given a slow network, when the tables have not arrived, then the page frame, the saved theme and a line saying what is loading show at once, the line changes after 8 seconds, and the theme button works.
 - A9. Given a phone with its keyboard up, when two letters are typed, then the whole list of names shows above the keyboard, on an empty board and on the example.
+- A10. Given the frame is up but the program has not arrived, when the theme button is pressed, then the theme changes at once and stays; when the connection drops, then the warning with Try again shows, and pressing it after the connection returns brings the forecast.
+- A11. Given names and tables both failed to load, when Try again succeeds, then the teams are listed, one is chosen, and typing finds champions.
